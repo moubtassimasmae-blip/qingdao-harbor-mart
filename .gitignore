@@ -1,0 +1,26 @@
+# ---------- Dependencies ----------
+node_modules/
+
+# ---------- Build output ----------
+target/
+dist/
+.vite/
+*.timestamp-*.mjs
+
+# ---------- IDE / editor files ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# ---------- Logs ----------
+*.log
+logs/
+
+# ---------- OS cruft ----------
+.DS_Store
+Thumbs.db
+
+# NOTE: ./db/ (H2 database files) is intentionally NOT ignored so the seeded
+#       data is preserved, and all source code is tracked.

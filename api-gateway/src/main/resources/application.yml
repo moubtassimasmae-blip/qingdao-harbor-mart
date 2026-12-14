@@ -1,0 +1,58 @@
+server:
+  port: 7000
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:true}
+        server-addr: ${NACOS_ADDR:localhost:8848}
+    gateway:
+      discovery:
+        locator:
+          # Auto-build routes from services registered in Nacos
+          enabled: true
+          lower-case-service-id: true
+      # Allow the Vite dev server (http://localhost:5173) to call the gateway from a browser
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowedHeaders: "*"
+            exposedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+      # Explicit routes to the business services resolved through the LoadBalancer
+      routes:
+        - id: service-merchant
+          uri: lb://service-merchant
+          predicates:
+            - Path=/api/merchant/**,/merchant/**
+        # Payment intents / QR / callbacks share the merchant bounded context.
+        - id: service-payment
+          uri: lb://service-merchant
+          predicates:
+            - Path=/api/payment/**,/payment/**
+        - id: service-warehouse
+          uri: lb://service-warehouse
+          predicates:
+            - Path=/api/warehouse/**,/warehouse/**
+        - id: service-procurement
+          uri: lb://service-procurement
+          predicates:
+            - Path=/api/procurement/**,/procurement/**
+
+logging:
+  level:
+    com.restock: debug

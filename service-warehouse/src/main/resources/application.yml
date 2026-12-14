@@ -1,0 +1,76 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: service-warehouse
+  config:
+    # Nacos dynamic configuration. The "optional:" prefix keeps local runs working
+    # even when no Nacos server is available.
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:true}
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        # Register a loopback address so the gateway on the same machine can always
+        # reach this instance, regardless of which network interface is active.
+        ip: ${NACOS_IP:127.0.0.1}
+      config:
+        enabled: ${NACOS_CONFIG_ENABLED:${NACOS_ENABLED:true}}
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        file-extension: yaml
+  datasource:
+    # H2 running in file mode for persistence across restarts.
+    # AUTO_SERVER=TRUE lets both warehouse instances (:8081 and :8082) share this one
+    # embedded file database: the first instance to open it serves the rest over TCP,
+    # so writes never fail with "Database may be already in use" / "The file is locked".
+    url: jdbc:h2:file:./db/restock_warehouse;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      # Run schema.sql / data.sql on startup to create and seed the H2 schema
+      mode: never
+  cache:
+    # Spring Cache backed by Redis; falls back to source reads when Redis is down
+    type: redis
+    redis:
+      time-to-live: 300000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.restock.warehouse.entity
+
+# Active bulk discount multiplier: 0.98 = 2% off every wholesale order.
+# Change it in Nacos (service-warehouse.yaml) or via POST /actuator/refresh to apply
+# the new value without restarting the service (@RefreshScope).
+bulk:
+  discount:
+    rate: 0.98
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,refresh
+
+logging:
+  level:
+    com.restock: debug
+
+---
+# Second instance: run with --spring.profiles.active=instance2 (port 8082)
+spring:
+  config:
+    activate:
+      on-profile: instance2
+server:
+  port: 8082

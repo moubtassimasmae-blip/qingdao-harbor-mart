@@ -1,0 +1,39 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: service-procurement
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:true}
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        # Register a loopback address so the gateway on the same machine can always
+        # reach this instance, regardless of which network interface is active.
+        ip: ${NACOS_IP:127.0.0.1}
+    sentinel:
+      # Initialize the Sentinel web/annotation support eagerly so the first request is protected
+      eager: true
+      transport:
+        # Optional Sentinel dashboard; the service still runs (with local rules) if it is absent
+        dashboard: ${SENTINEL_DASHBOARD:localhost:8858}
+        port: 8719
+  datasource:
+    # H2 running in file mode for persistence across restarts
+    url: jdbc:h2:file:./db/restock_procurement;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      # Run schema.sql on startup to create the H2 schema
+      mode: never
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.restock.procurement.entity
+
+logging:
+  level:
+    com.restock: debug

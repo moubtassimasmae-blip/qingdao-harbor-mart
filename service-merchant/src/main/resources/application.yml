@@ -1,0 +1,58 @@
+server:
+  port: 8071
+
+spring:
+  application:
+    name: service-merchant
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:true}
+        server-addr: ${NACOS_ADDR:localhost:8848}
+        # Register a loopback address so the gateway on the same machine can always
+        # reach this instance, regardless of which network interface is active.
+        ip: ${NACOS_IP:127.0.0.1}
+  datasource:
+    # H2 running in file mode for persistence across restarts
+    url: jdbc:h2:file:./db/restock_merchant;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      # Run schema.sql / data.sql on startup to create and seed the H2 schema
+      mode: never
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.restock.merchant.entity
+
+# Live payment providers. A provider with any key blank/absent is reported as
+# "not configured" by GET /api/payment/providers and can never produce a charge.
+payment:
+  timeout-ms: 8000
+  providers:
+    alipay:
+      endpoint: ${ALIPAY_ENDPOINT:}
+      app-id: ${ALIPAY_APP_ID:}
+      signing-secret: ${ALIPAY_SIGNING_SECRET:}
+    wechat:
+      endpoint: ${WECHATPAY_ENDPOINT:}
+      mch-id: ${WECHATPAY_MCH_ID:}
+      signing-secret: ${WECHATPAY_API_V3_KEY:}
+    visa:
+      endpoint: ${VISA_ENDPOINT:}
+      merchant-id: ${VISA_MERCHANT_ID:}
+      signing-secret: ${VISA_API_KEY:}
+    paypal:
+      endpoint: ${PAYPAL_ENDPOINT:}
+      client-id: ${PAYPAL_CLIENT_ID:}
+      signing-secret: ${PAYPAL_SECRET:}
+    unionpay:
+      endpoint: ${UNIONPAY_ENDPOINT:}
+      merchant-id: ${UNIONPAY_MERCHANT_ID:}
+      signing-secret: ${UNIONPAY_SIGNING_SECRET:}
+
+logging:
+  level:
+    com.restock: debug
